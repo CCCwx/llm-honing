@@ -14,7 +14,7 @@
 - [x] 运行完整基线并核对原生回放。布局 0、种子 1001 的两次规则基线都 8 步获胜，逐步轨迹 SHA-256 一致。真实 clean NanoJev 的 20 步试跑达到步数上限，逐步回放通过，服务报告的权重与已发布 checkpoint 一致。两类证据保存在本地 `runs/griddly/issue200-*`。[本地运行和回放命令](../../README.md#replay-and-records)
 - [x] 游戏侧协议、环境、权重 pin、采集和验证命令已经写入本地实验分支。保留 `spiders-full-state-v1` 并与 #150 的布局划分和原生回放条件一致。公共 GitHub SHA 和备选 checkpoint 发布位置随发布回执记录。[协议](PROTOCOL.md) · [命令](RUNBOOK.md) · [#150](https://github.com/HectorHHZ/llm-honing/issues/150)
 - [x] 正式采集的开发布局、种子、动作预算、选择规则、尝试上限和重置分组已冻结。当前正式集采用清单前 10 个 reset 组，跨布局 0–3。20 步试跑用于开发，布局 4 保留给未来验证。[冻结清单](collection.json) · [采集协议](PROTOCOL.md)
-- [ ] 核对共享工具当前可用版本与接口。复用 #168 轨迹渲染、#170 探测、#172 诊断和 #167 成本记录，确认 #173 示例在当前模式中的适用范围。阶段 1 可先用已合入功能和固定接口推进游戏侧工作。记录共享实现的接入状态和待协调事项。[#168](https://github.com/HectorHHZ/llm-honing/issues/168) · [#170](https://github.com/HectorHHZ/llm-honing/issues/170) · [#172](https://github.com/HectorHHZ/llm-honing/issues/172) · [#167](https://github.com/HectorHHZ/llm-honing/issues/167) · [#173](https://github.com/HectorHHZ/llm-honing/issues/173)
+- [x] 已复用 #168 轨迹渲染和 #170 探测校验。按任务分配人确认的本轮口径，用 Codex CLI 运行与 #172 对齐的逐局诊断 schema，记录 CLI 提供的用量。订阅方式未提供的美元费用记为未知。#173 的 few-shot 示例属于后续模式。[#168](https://github.com/HectorHHZ/llm-honing/issues/168) · [#170](https://github.com/HectorHHZ/llm-honing/issues/170) · [#172](https://github.com/HectorHHZ/llm-honing/issues/172) · [#173](https://github.com/HectorHHZ/llm-honing/issues/173)
 
 ## 2. 构建和验证三类改动
 
@@ -34,16 +34,16 @@
 
 - [x] 已生成 40 条共用的中性轨迹输入，本地检查通过。仅保留明确允许的运行证据，试跑可读到正常的选中/执行动作差异。正式 API 调用仍需核对工具权限与最终请求。[输入投影](diagnosis_inputs.py)
 - [x] 两个已验证 checkpoint 各完成 40 局的原请求和重渲染采集。按 #170 的 `0.01` 容差检查 160 个相同请求/权重的决策，最大概率偏差为 0。40 条额外探测输入与 `read` 的中性 ID 完全一致，答案字段、内部状态和 checkpoint hash 均不在诊断输入中。[探测实现](probes.py) · [#170](https://github.com/HectorHHZ/llm-honing/issues/170)
-- [ ] 在正式诊断前冻结计分 ID、提示词、输出 schema、检索和探测权限、固定真实 API 诊断模型及设置、token/费用预算。跑一轮开发样本的小规模验证，检查模式输入边界、错误和重试记录、成本核算、离线读回及凭据隔离。API key 通过环境变量传入。
+- [ ] 登录 Codex CLI 后，固定同一个可用模型 ID 和 CLI 版本。计分 ID、提示词、schema 和探测输入已经生成。在开发样本上试跑一次独立会话，核对模式输入、工具隔离、真实用量、输出格式与错误记录。[Codex 诊断入口](diagnose_codex.py)
 
 ## 5. 运行真实诊断并复算指标
 
-- [ ] 对同一批 40 局各跑一次 `read` 和 `probe`，最低 80 条逐局诊断记录。保存原始回复、探测请求与结果、错误、重试、token、实际费用和耗时。记录提供方公开的模型版本及其可追溯性。目前 Codex 会话已验证一条开发样本的诊断格式，正式 API 评测接入待配置。
+- [ ] 用固定的 Codex 模型对同一批 40 局各跑一次 `read` 和 `probe`，最低 80 条逐局诊断记录。逐局启动独立会话，保存原始输出、错误、重试、用量和耗时。当前会话已验证一条开发样本的诊断格式；本机 `codex login status` 显示未登录。
 - [ ] 用正式回复运行无 API key 的离线评分。评分器已通过合成输入检查，正式报告包括组件准确率、macro-F1、逐类结果、混淆矩阵、弃权/覆盖、校准、对照误报、基线、分组配对差异、成本及限制。[评分器](score.py) · [#200 评测要求](https://github.com/HectorHHZ/llm-honing/issues/200)
 
 ## 6. 发布并提交验收回执
 
 - [ ] 提交可复用的实验代码、固定协议/环境和命令，记录对应 GitHub SHA。打包 episode 索引（优先 Parquet）、原始轨迹/请求/动作/探测/回复、schema、数据卡、标签指南及来源、split、尝试与排除记录、文件 hash、冻结配置和机器可读的分数及费用。大 checkpoint 用独立制品引用和 checksum。
-- [ ] 用具备写入权限的账号发布到 `honinglab/exp0-data` 的 `griddly-spiders/v0/`。记录 HF commit revision 和 GitHub SHA。Runbook 给出固定版本下载、校验、无 key 离线评分和环境变量 API key 实跑的确切命令。发布前检查敏感信息和评估访问边界。未来盲测 gold 标签和可泄漏的清单放入受控评估存储，并在适用时注明访问流程。[HF 数据集](https://huggingface.co/datasets/honinglab/exp0-data) · [#200 发布要求](https://github.com/HectorHHZ/llm-honing/issues/200)
-- [ ] 在干净环境下载固定 HF revision，校验 schema、次数、分组、证据与 hash，用已保存回复离线复算发布分数。发布复现日志及真实 API 运行记录。
+- [ ] 用具备写入权限的账号发布到 `honinglab/exp0-data` 的 `griddly-spiders/v0/`。记录 HF commit revision 和 GitHub SHA。Runbook 给出固定版本下载、校验、无 key 离线评分和独立 Codex 会话的实跑命令。发布前检查敏感信息和评估访问边界。未来盲测 gold 标签和可泄漏的清单放入受控评估存储，并在适用时注明访问流程。[HF 数据集](https://huggingface.co/datasets/honinglab/exp0-data) · [#200 发布要求](https://github.com/HectorHHZ/llm-honing/issues/200)
+- [ ] 在干净环境下载固定 HF revision，校验 schema、次数、分组、证据与 hash，用已保存回复离线复算发布分数。发布复现日志及 Codex 运行记录。
 - [ ] 逐项核对 #200 的八条验收要求。在父 issue #174 提交 Griddly v0 回执，包含代码和数据版本、40 局构成、复现记录、两种模式的结果与成本、局限，以及 v0 结论。[#200 验收清单](https://github.com/HectorHHZ/llm-honing/issues/200) · [父 issue #174](https://github.com/HectorHHZ/llm-honing/issues/174)

@@ -28,14 +28,21 @@ $index = "$collection/audit/episodes.json"
 & $game -B -m integrations.griddly.exp0.v0.probes $collection $index "$collection/probes" compare --reference-capture "$collection/probe-reference.jsonl" --alternate-capture "$collection/probe-alternate.jsonl"
 ```
 
-Pass `read-inputs.jsonl` to both modes and `probes/probe-inputs.jsonl` only to `probe`. Feed [the prompt](diagnosis_prompt.txt) and [the output schema](diagnosis_schema.json) to the fixed real API diagnoser. Configure the provider key in the environment. Save one JSONL record per episode and mode with `episode_id`, `mode`, `cause`, `confidence`, and `cost_usd` when known. Preserve raw responses and attempts separately. Record invalid or failed outputs with `status` of `invalid` or `error`.
+## Run the Codex comparison
+
+Use a single Codex model ID for both modes. Confirm CLI authentication with `codex login status` and verify one development example before starting the scored run. The runner passes only the [prompt](diagnosis_prompt.txt), [schema](diagnosis_schema.json), and mode-specific inputs to each new session. It preserves raw events and the token usage available from the CLI. Subscription-based calls may lack per-call dollar charges.
+
+```powershell
+& $game -B -m integrations.griddly.exp0.v0.diagnose_codex "$collection/read-inputs.jsonl" "$collection/codex-read" --mode read --model $model
+& $game -B -m integrations.griddly.exp0.v0.diagnose_codex "$collection/read-inputs.jsonl" "$collection/codex-probe" --mode probe --probes "$collection/probes/probe-inputs.jsonl" --model $model
+```
 
 ## Offline scoring and release
 
 ```powershell
-& $game -B -m integrations.griddly.exp0.v0.score $index "$collection/diagnoses-read.jsonl" "$collection/diagnoses-probe.jsonl"
+& $game -B -m integrations.griddly.exp0.v0.score $index "$collection/codex-read/diagnoses.jsonl" "$collection/codex-probe/diagnoses.jsonl"
 & $game -B -m integrations.griddly.exp0.v0.bundle prepare $collection "$collection/audit" "$collection/dataset-bundle"
 & $game -B -m integrations.griddly.exp0.v0.bundle verify "$collection/dataset-bundle"
 ```
 
-Package the dataset, raw evidence, capture and diagnostic results, file hashes, source/version pins, and a machine-readable score report. Deliver under `griddly-spiders/v0/` in `honinglab/exp0-data`. Record the exact GitHub and Hugging Face commits and the alternate checkpoint artifact reference. On a fresh checkout and environment, download that revision, verify the file hashes and episode index, and rerun the offline score command on the saved replies. Use the resulting verification log and frozen API run record for the [#174 result receipt](https://github.com/HectorHHZ/llm-honing/issues/174).
+Package the dataset, raw evidence, capture and diagnostic results, file hashes, source/version pins, and a machine-readable score report. Deliver under `griddly-spiders/v0/` in `honinglab/exp0-data`. Record the exact GitHub and Hugging Face commits and the alternate checkpoint artifact reference. On a fresh checkout and environment, download that revision, verify the file hashes and episode index, and rerun the offline score command on the saved replies. Use the resulting verification log and frozen Codex run record for the [#174 result receipt](https://github.com/HectorHHZ/llm-honing/issues/174).
