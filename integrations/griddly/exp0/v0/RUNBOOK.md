@@ -39,20 +39,24 @@ Use a single Codex model ID for both modes. Run `codex login status` under the s
 
 ## Offline scoring and release
 
+Set `$alternateCheckpointManifest` to the alternate training `checkpoint.json` beside its `checkpoint/` directory.
+
 ```powershell
 & $game -B -m integrations.griddly.exp0.v0.score $index "$collection/codex-read/diagnoses.jsonl" "$collection/codex-probe/diagnoses.jsonl"
 & $game -B -m integrations.griddly.exp0.v0.bundle prepare $collection "$collection/audit" "$collection/dataset-bundle"
 & $game -B -m integrations.griddly.exp0.v0.bundle verify "$collection/dataset-bundle"
-& $game -B -m integrations.griddly.exp0.v0.bundle evaluated $collection "$collection/audit" "$collection/evaluated-bundle"
+& $game -B -m integrations.griddly.exp0.v0.bundle release $collection "$collection/audit" "$collection/release-candidate" --checkpoint-manifest $alternateCheckpointManifest --code-revision (git rev-parse HEAD)
 ```
 
-Package the dataset, raw evidence, capture and diagnostic results, file hashes, source/version pins, and a machine-readable score report. Deliver under `griddly-spiders/v0/` in `honinglab/exp0-data`. Record the exact GitHub and Hugging Face commits and the alternate checkpoint artifact reference. On a fresh checkout and environment, download that revision, verify the file hashes and episode index, and rerun the offline score command on the saved replies. Use the resulting verification log and frozen Codex run record for the [#174 result receipt](https://github.com/HectorHHZ/llm-honing/issues/174).
+For a release build, also pass `--alternate-artifact-uri` with the immutable location where readers can retrieve the separate checkpoint files. `checkpoint-references.json` records their SHA-256 values and the loader manifest fields. To load the alternate, verify the file hashes after downloading it, add the absolute local checkpoint directory as `path` to those fields, and pass the resulting JSON to `--checkpoint-manifest`.
 
-For an existing downloaded snapshot, set `$bundle` to its `griddly-spiders/v0` directory and run from the pinned code checkout.
+The release destination is `griddly-spiders/v0/` in `honinglab/exp0-data`. Set `$hfRevision` to the released Hugging Face commit and `$snapshot` to an empty download directory. Use the following commands to verify the downloaded release in a fresh Python environment. The verifier checks the file set, hashes, index schema, split groups, intervention evidence, model input isolation, probe identity and exact offline scoring.
 
 ```powershell
-& $game -B -m integrations.griddly.exp0.v0.bundle verify $bundle
-& $game -B -m integrations.griddly.exp0.v0.score "$bundle/evaluator/episodes.json" "$bundle/evaluation/read/diagnoses.jsonl" "$bundle/evaluation/probe/diagnoses.jsonl"
+hf download honinglab/exp0-data --repo-type dataset --revision $hfRevision --include 'griddly-spiders/v0/*' --local-dir $snapshot
+$bundle = Join-Path $snapshot 'griddly-spiders/v0'
+py -3.13 -m venv --without-pip (Join-Path $snapshot 'verify-env')
+& (Join-Path $snapshot 'verify-env/Scripts/python.exe') -IB "$bundle/tools/verify_release.py" $bundle
 ```
 
-Compare the offline JSON output to `evaluation/scores.json` in the snapshot.
+Record the GitHub and Hugging Face commits, checkpoint artifact reference and downloaded verification log in the [#174 result receipt](https://github.com/HectorHHZ/llm-honing/issues/174). [Hugging Face download options](https://huggingface.co/docs/huggingface_hub/en/guides/cli#download-from-a-specific-revision)

@@ -43,7 +43,10 @@
 
 ## 6. 发布并提交验收回执
 
-- [ ] 将本地实验代码发布到 GitHub 并记录可公开引用的 SHA。本地评测包已生成，含 episode 索引、原始轨迹和回复、探测输入和输出、数据卡、尝试、冻结设置、hash 和评分。补齐备选 checkpoint 的独立制品位置及 checksum。
+- [x] 发布前本地复核覆盖 40 局、2,783 次原生动作转移、160 个探测身份检查和 80 次 Codex 调用。完善版本化标签、切分清单、独立权重探测汇总、备用制品 SHA-256、下载校验命令和回执草稿。候选包包含可在干净 Python 环境中运行的离线校验器。[标签指南](LABELS.md) · [运行说明](RUNBOOK.md) · [回执草稿](RELEASE_RECEIPT.md)
+- [ ] 将本地实验代码发布到 GitHub 并记录可引用的 SHA。备选 checkpoint 六个文件的 SHA-256 已核实，发布时须填入可下载的独立制品地址及不可变版本。
 - [ ] 用具备写入权限的账号发布到 `honinglab/exp0-data` 的 `griddly-spiders/v0/`，记录 HF commit revision 和 GitHub SHA。当前运行环境未发现 Hugging Face 登录凭据。发布前检查敏感信息和评估访问边界。未来盲测 gold 标签和可泄漏的清单放入受控评估存储。[HF 数据集](https://huggingface.co/datasets/honinglab/exp0-data) · [#200 发布要求](https://github.com/HectorHHZ/llm-honing/issues/200)
 - [ ] 在干净环境下载固定 HF revision，校验 schema、次数、分组、证据与 hash，用已保存回复离线复算发布分数。发布复现日志及 Codex 运行记录。
 - [ ] 逐项核对 #200 的八条验收要求。在父 issue #174 提交 Griddly v0 回执，包含代码和数据版本、40 局构成、复现记录、两种模式的结果与成本、局限，以及 v0 结论。[#200 验收清单](https://github.com/HectorHHZ/llm-honing/issues/200) · [父 issue #174](https://github.com/HectorHHZ/llm-honing/issues/174)
+
+本轮按分配人确认的口径使用 Codex。GitHub 的 #200 正文仍写真实 API 和环境变量 API key 的复跑要求。发布回执保留实际运行方式、可核对的 token 用量及美元成本不可用的说明。

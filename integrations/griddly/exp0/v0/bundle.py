@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 from collections import Counter
 from pathlib import Path
@@ -12,6 +13,7 @@ from pathlib import Path
 from honing.backends.griddly.match import write_json
 from honing.backends.griddly.source import source_files
 from integrations.griddly.exp0.v0.audit_set import read_json
+from integrations.griddly.exp0.v0.release_metadata import add_release_metadata
 from integrations.griddly.exp0.v0.score import MODES, score
 
 FILES = ("trace.jsonl", "result.json", "error.json")
@@ -147,23 +149,39 @@ def evaluated_bundle(root: Path, audit: Path, out: Path) -> None:
     write_json(out / "sha256.json", file_hashes(out))
 
 
+def release_bundle(
+    root: Path, audit: Path, out: Path, checkpoint: Path, artifact_uri: str | None, code_revision: str
+) -> None:
+    if not re.fullmatch(r"[0-9a-f]{40}", code_revision):
+        raise ValueError("release code revision must be a full Git commit ID")
+    evaluated_bundle(root, audit, out)
+    index = json.loads((audit / "episodes.json").read_text(encoding="utf-8"))
+    add_release_metadata(out, index, checkpoint, artifact_uri, code_revision)
+    write_json(out / "sha256.json", file_hashes(out))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    prepare = commands.add_parser("prepare")
-    prepare.add_argument("root", type=Path)
-    prepare.add_argument("audit", type=Path)
-    prepare.add_argument("out", type=Path)
-    evaluated = commands.add_parser("evaluated")
-    evaluated.add_argument("root", type=Path)
-    evaluated.add_argument("audit", type=Path)
-    evaluated.add_argument("out", type=Path)
+    for name in ("prepare", "evaluated", "release"):
+        build = commands.add_parser(name)
+        build.add_argument("root", type=Path)
+        build.add_argument("audit", type=Path)
+        build.add_argument("out", type=Path)
+        if name == "release":
+            build.add_argument("--checkpoint-manifest", type=Path, required=True)
+            build.add_argument("--alternate-artifact-uri")
+            build.add_argument("--code-revision", required=True)
     commands.add_parser("verify").add_argument("out", type=Path)
     args = parser.parse_args()
     if args.command == "prepare":
         bundle(args.root, args.audit, args.out)
     if args.command == "evaluated":
         evaluated_bundle(args.root, args.audit, args.out)
+    if args.command == "release":
+        release_bundle(
+            args.root, args.audit, args.out, args.checkpoint_manifest, args.alternate_artifact_uri, args.code_revision
+        )
     expected = read_json(args.out / "sha256.json")
     if expected != file_hashes(args.out):
         raise ValueError("local release file checksums or file set differ")

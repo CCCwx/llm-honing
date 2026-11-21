@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:honing:griddly-exp0:v0:episode-index:1",
+  "type": "array",
+  "minItems": 40,
+  "maxItems": 40,
+  "items": {
+    "type": "object",
+    "required": [
+      "episode_id", "run", "condition", "scenario_group", "split", "identity",
+      "injection_layer", "fault_family", "changed_artifact", "annotation_status",
+      "annotation_provenance", "verification_procedure", "verification_tool_sha256",
+      "reference_actions", "outcome_effect", "replay"
+    ],
+    "properties": {
+      "episode_id": {"type": "string", "pattern": "^g[0-9]{3}$"},
+      "condition": {"enum": ["no_injection", "harness", "weights", "controller"]},
+      "injection_layer": {"enum": ["no_injection", "harness", "weights", "controller"]},
+      "verified_component": {"enum": ["harness", "weights", "controller"]},
+      "split": {"enum": ["train", "val"]},
+      "annotation_status": {"enum": ["control", "verified"]},
+      "outcome_effect": {"enum": ["not_applicable", "not_established", "untested", "established"]},
+      "identity": {
+        "type": "object",
+        "required": ["collection_git_commit", "game", "game_sha256", "scenario", "runtime", "policy_seed", "weights_sha256", "harness_spec_id", "controller_sha256"]
+      },
+      "annotation_provenance": {"type": "object", "required": ["verifier", "revisions", "disagreements"]},
+      "reference_actions": {"type": "object", "required": ["status"]}
+    },
+    "if": {"properties": {"annotation_status": {"const": "verified"}}},
+    "then": {"required": ["verified_component", "fault_instance", "evidence", "paired_clean", "release_level_score_drop"]}
+  }
+}
