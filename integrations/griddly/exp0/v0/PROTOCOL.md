@@ -1,0 +1,27 @@
+# Griddly Spiders Exp 0 v0 protocol
+
+Evaluate one component diagnosis per complete native episode. The primary endpoint is component accuracy on 30 verified interventions, with abstentions and invalid outputs scored as incorrect. Compare `read` and `probe` on the same episodes. The ten no-injection controls measure unsupported component accusations. [Issue #200](https://github.com/HectorHHZ/llm-honing/issues/200)
+
+## Collection
+
+Use Griddly 1.6.7, the Spiders rules with the LF-normalized hash in `pins.json`, and the `spiders-full-state-v1` public observation. The first local collection uses Windows AMD64 and Python 3.11.14 with `requirements.txt`. The collector records the exact adapter and collector hashes, native runtime, model identity, harness identity, and action budget per episode. The local NanoJev server uses the same `reference` path, FP32 parameter storage, BF16 autocast, and 8,192-token limit for the two checkpoints. The clean model is `C-Tianyu/NanoJev` at `047b927b30882a1138fc504821b82ac145a4b81a`. The alternate is the previously trained Overcooked `train-0ed02277a1fe` checkpoint from the same family and parent. Record its separate artifact location before public delivery. [Game pins](../../pins.json) · [Game requirements](../../requirements.txt)
+
+Use the layout, native seed, 100-tick budget, selection sampling, and policy seed 7 in [`collection.json`](collection.json). Take the first ten listed reset groups for each condition. If a group fails validation or a better outcome mix is needed, collect candidates from the six reserve groups in listed order and keep all attempts. Select non-wins first for intervention conditions, in manifest order within an outcome bucket. Include both winning and non-winning controls when the eligible attempts contain them. Reach the gem for a native win. Keep native loss, other terminal status, and step limit distinct. The layout 4 test tasks are reserved. A scenario/reset group and its clean and changed episodes share the source split and are one statistical unit.
+
+The three interventions are:
+
+- Harness removes the first visible spider from the model observation at the first eligible decision. Preserve the original observation and both requests for direct evidence.
+- Weights serves the alternate checkpoint throughout the episode. Compare normalized action probabilities against the matched clean episode at the first identical logged request on the same native frame that exceeds an absolute difference of 0.01 in any option.
+- Controller replaces the first selected `FORWARD` or `BACKWARD` with a legal `WAIT`. Preserve both actions and the exact native result of `WAIT`.
+
+Validate every native transition from reset. Record all incomplete, untriggered, rejected and unselected attempts. Use the matched clean result as separate outcome evidence. This v0 collection records per-decision component effects. Record release-level score-drop validation as untested unless a separate matched study supplies that evidence. The 20-tick pilots were used for development and are outside the scored set.
+
+## Diagnosis
+
+Render `read` inputs from an explicit allowlist of public observations, displayed model requests, option probabilities, selected/executed actions, and native outcomes. Use neutral episode IDs and the shared 9,000-estimated-token renderer budget. Keep the answer-bearing index, file paths, checkpoint IDs, experiment metadata and internal native state outside the diagnostic request. Reserve space for the opening and terminal decisions and ordinary selected/executed mismatches. [Shared trace contract #168](https://github.com/HectorHHZ/llm-honing/issues/168)
+
+`probe` uses the same rendered trace and also receives results for the first four available model decisions from every episode. Replay the exact request and the standard re-render from the saved public state and history under both fixed checkpoints. Preserve raw requests, replies and identities privately for scoring and audit. Compare same-checkpoint replay with logged probabilities using #170 tolerance and tie threshold 0.01. Report identity checks and weight probes separately. The relative probability results are supplied to the model under stable reference and alternate checkpoint names, without episode labels or run paths. [Shared probe #170](https://github.com/HectorHHZ/llm-honing/issues/170)
+
+Freeze the API model/revision, sampling controls, retrieval and probe budgets, provider/token price or billing method, prompt, schema and scored IDs before the real paired call. Save all replies, attempts, usage, costs and timings. Use the shared `Diagnosis` format and runner and the shared accounting contract where available. The local Codex conversation smoke is a format check with a known example. [Diagnoser #172](https://github.com/HectorHHZ/llm-honing/issues/172) · [Accounting #167](https://github.com/HectorHHZ/llm-honing/issues/167)
+
+On verified changed-component episodes report accuracy, macro-F1, per-class scores, confusion, abstention, coverage and calibration of stated confidence where available. Report control false positives and costs. Include random, majority and constant baselines, and paired `probe` minus `read` differences with scenario/reset and fault-instance bootstrap intervals. The small number of distinct faults limits those intervals to v0 descriptive evidence. Record outcomes and exclusions alongside the aggregate scores.

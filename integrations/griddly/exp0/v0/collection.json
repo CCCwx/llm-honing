@@ -1,0 +1,30 @@
+{
+  "schema": "griddly-exp0-collection-v0",
+  "observation": "spiders-full-state-v1",
+  "max_steps": 100,
+  "policy_seed": 7,
+  "sample": true,
+  "per_condition": 10,
+  "initial_groups": 10,
+  "weight_difference_tolerance": 0.01,
+  "clean_weights_sha256": "f68c47d66998231b86b7e91b4ed5e82ae23acf104c8b7cd6d165c3ac7b7ffe1b",
+  "alternate_weights_sha256": "b67988c346f8816be40bb9f1e6e1a2d310220ccc161c6867759d23cf847d72da",
+  "groups": [
+    {"level": 0, "seed": 1001, "split": "train"},
+    {"level": 1, "seed": 1011, "split": "train"},
+    {"level": 2, "seed": 2021, "split": "val"},
+    {"level": 3, "seed": 2031, "split": "val"},
+    {"level": 0, "seed": 1002, "split": "train"},
+    {"level": 1, "seed": 1012, "split": "train"},
+    {"level": 2, "seed": 2022, "split": "val"},
+    {"level": 3, "seed": 2032, "split": "val"},
+    {"level": 0, "seed": 1003, "split": "train"},
+    {"level": 1, "seed": 1013, "split": "train"},
+    {"level": 2, "seed": 2023, "split": "val"},
+    {"level": 3, "seed": 2033, "split": "val"},
+    {"level": 0, "seed": 1004, "split": "train"},
+    {"level": 1, "seed": 1014, "split": "train"},
+    {"level": 2, "seed": 2024, "split": "val"},
+    {"level": 3, "seed": 2034, "split": "val"}
+  ]
+}
