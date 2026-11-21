@@ -12,6 +12,7 @@ from pathlib import Path
 from honing.backends.griddly.match import write_json
 from honing.backends.griddly.source import source_files
 from integrations.griddly.exp0.v0.audit_set import read_json
+from integrations.griddly.exp0.v0.score import MODES, score
 
 FILES = ("trace.jsonl", "result.json", "error.json")
 LOCAL_MODEL_FIELDS = {"path", "gpuUuid"}
@@ -77,6 +78,75 @@ def file_hashes(root: Path) -> dict[str, str]:
     }
 
 
+def evaluated_bundle(root: Path, audit: Path, out: Path) -> None:
+    index = json.loads((audit / "episodes.json").read_text(encoding="utf-8"))
+    runs = [root / f"codex-{mode}" for mode in MODES]
+    settings = [read_json(run / "settings.json") for run in runs]
+    for pin in ("model", "cli_version", "inputs_sha256", "prompt_sha256", "schema_sha256"):
+        if settings[0][pin] != settings[1][pin]:
+            raise ValueError(f"diagnosis modes used different {pin}")
+    source = Path(__file__).parent
+    for path, recorded in (
+        (root / "read-inputs.jsonl", settings[0]["inputs_sha256"]),
+        (root / "probes" / "probe-inputs.jsonl", settings[1]["probe_inputs_sha256"]),
+        (source / "diagnosis_prompt.txt", settings[0]["prompt_sha256"]),
+        (source / "diagnosis_schema.json", settings[0]["schema_sha256"]),
+    ):
+        if hashlib.sha256(path.read_bytes()).hexdigest() != recorded:
+            raise ValueError(f"{path.name} differs from the frozen diagnosis input")
+    if [run["mode"] for run in settings] != list(MODES) or settings[0]["probe_inputs_sha256"] is not None:
+        raise ValueError("diagnosis settings do not match the read and probe mode boundaries")
+    diagnoses = [
+        json.loads(line) for run in runs for line in (run / "diagnoses.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    if any(reply.get("model") != settings[0]["model"] for reply in diagnoses):
+        raise ValueError("diagnosis records differ from the frozen model ID")
+    scores = score(index, diagnoses)
+    bundle(root, audit, out)
+    for name in ("PROTOCOL.md", "RUNBOOK.md", "RESULTS.md", "diagnosis_prompt.txt", "diagnosis_schema.json"):
+        shutil.copyfile(source / name, out / name)
+    shutil.copyfile(source / "DATASET.md", out / "README.md")
+    evaluation = out / "evaluation"
+    evaluation.mkdir()
+    shutil.copyfile(root / "read-inputs.jsonl", evaluation / "read-inputs.jsonl")
+    for name in ("probe-reference.jsonl", "probe-alternate.jsonl"):
+        shutil.copyfile(root / name, evaluation / name)
+    for name in ("identity.jsonl", "probe-inputs.jsonl"):
+        shutil.copyfile(root / "probes" / name, evaluation / name)
+    for mode, run in zip(MODES, runs, strict=True):
+        target = evaluation / mode
+        target.mkdir()
+        shutil.copyfile(run / "settings.json", target / "settings.json")
+        shutil.copyfile(run / "diagnoses.jsonl", target / "diagnoses.jsonl")
+        recorded_attempts = []
+        for attempt in sorted(run.glob("g???-attempt-*.json")):
+            data = read_json(attempt)
+            messages = []
+            usage = None
+            for line in data.get("stdout", "").splitlines():
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if event.get("type") == "item.completed" and event["item"].get("type") == "agent_message":
+                    messages.append(event["item"]["text"])
+                if event.get("type") == "turn.completed":
+                    usage = event.get("usage")
+            recorded_attempts.append(
+                {
+                    "episode_id": attempt.name.split("-", 1)[0],
+                    "returncode": data.get("returncode"),
+                    "status": data.get("status", "exited"),
+                    "wall_seconds": data["wall_seconds"],
+                    "raw_model_replies": messages,
+                    "usage": usage,
+                }
+            )
+        write_json(target / "attempts.json", recorded_attempts)
+    write_json(evaluation / "scores.json", scores)
+    write_json(out / "sha256.json", file_hashes(out))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -84,10 +154,16 @@ def main() -> None:
     prepare.add_argument("root", type=Path)
     prepare.add_argument("audit", type=Path)
     prepare.add_argument("out", type=Path)
+    evaluated = commands.add_parser("evaluated")
+    evaluated.add_argument("root", type=Path)
+    evaluated.add_argument("audit", type=Path)
+    evaluated.add_argument("out", type=Path)
     commands.add_parser("verify").add_argument("out", type=Path)
     args = parser.parse_args()
     if args.command == "prepare":
         bundle(args.root, args.audit, args.out)
+    if args.command == "evaluated":
+        evaluated_bundle(args.root, args.audit, args.out)
     expected = read_json(args.out / "sha256.json")
     if expected != file_hashes(args.out):
         raise ValueError("local release file checksums or file set differ")

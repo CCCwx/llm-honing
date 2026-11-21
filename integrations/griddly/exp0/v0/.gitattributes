@@ -1,3 +1,5 @@
-# The collection records the exact bytes of these files.
+# Collection and diagnosis settings pin the exact bytes of these files.
 episode.py text eol=lf
 collection.json text eol=lf
+diagnosis_prompt.txt text eol=lf
+diagnosis_schema.json text eol=lf

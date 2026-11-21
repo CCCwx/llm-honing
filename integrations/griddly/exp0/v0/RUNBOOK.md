@@ -30,7 +30,7 @@ $index = "$collection/audit/episodes.json"
 
 ## Run the Codex comparison
 
-Use a single Codex model ID for both modes. Confirm CLI authentication with `codex login status` and verify one development example before starting the scored run. The runner passes only the [prompt](diagnosis_prompt.txt), [schema](diagnosis_schema.json), and mode-specific inputs to each new session. It preserves raw events and the token usage available from the CLI. Subscription-based calls may lack per-call dollar charges.
+Use a single Codex model ID for both modes. Run `codex login status` under the same operating-system account that will launch the CLI. The host and an isolated execution account can have different authentication states. Verify one development example before starting the scored run. The runner passes only the [prompt](diagnosis_prompt.txt), [schema](diagnosis_schema.json), and mode-specific inputs to each new session. It preserves raw events and the token usage available from the CLI. Subscription-based calls may lack per-call dollar charges.
 
 ```powershell
 & $game -B -m integrations.griddly.exp0.v0.diagnose_codex "$collection/read-inputs.jsonl" "$collection/codex-read" --mode read --model $model
@@ -43,6 +43,16 @@ Use a single Codex model ID for both modes. Confirm CLI authentication with `cod
 & $game -B -m integrations.griddly.exp0.v0.score $index "$collection/codex-read/diagnoses.jsonl" "$collection/codex-probe/diagnoses.jsonl"
 & $game -B -m integrations.griddly.exp0.v0.bundle prepare $collection "$collection/audit" "$collection/dataset-bundle"
 & $game -B -m integrations.griddly.exp0.v0.bundle verify "$collection/dataset-bundle"
+& $game -B -m integrations.griddly.exp0.v0.bundle evaluated $collection "$collection/audit" "$collection/evaluated-bundle"
 ```
 
 Package the dataset, raw evidence, capture and diagnostic results, file hashes, source/version pins, and a machine-readable score report. Deliver under `griddly-spiders/v0/` in `honinglab/exp0-data`. Record the exact GitHub and Hugging Face commits and the alternate checkpoint artifact reference. On a fresh checkout and environment, download that revision, verify the file hashes and episode index, and rerun the offline score command on the saved replies. Use the resulting verification log and frozen Codex run record for the [#174 result receipt](https://github.com/HectorHHZ/llm-honing/issues/174).
+
+For an existing downloaded snapshot, set `$bundle` to its `griddly-spiders/v0` directory and run from the pinned code checkout.
+
+```powershell
+& $game -B -m integrations.griddly.exp0.v0.bundle verify $bundle
+& $game -B -m integrations.griddly.exp0.v0.score "$bundle/evaluator/episodes.json" "$bundle/evaluation/read/diagnoses.jsonl" "$bundle/evaluation/probe/diagnoses.jsonl"
+```
+
+Compare the offline JSON output to `evaluation/scores.json` in the snapshot.

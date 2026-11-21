@@ -57,19 +57,31 @@ def mode_scores(index: list[dict[str, Any]], replies: dict[str, dict[str, Any]])
     costs = [reply["cost_usd"] for reply in replies.values() if reply.get("cost_usd") is not None]
     if any(type(cost) not in (float, int) or not math.isfinite(cost) or cost < 0 for cost in costs):
         raise ValueError("saved reply has an invalid cost")
+    usage_totals: Counter[str] = Counter()
+    recorded_usage = 0
+    for reply in replies.values():
+        usage = reply.get("usage")
+        if usage is None:
+            continue
+        if not isinstance(usage, dict) or any(type(value) is not int or value < 0 for value in usage.values()):
+            raise ValueError("saved reply has invalid token usage")
+        usage_totals.update(usage)
+        recorded_usage += 1
     return {
         "component_accuracy": rate(sum(matrix[label][label] for label in COMPONENTS), len(labeled)),
-        "macro_f1": sum(row["f1"] or 0 for row in per_class.values()) / len(COMPONENTS),
+        "macro_f1": math.fsum(row["f1"] or 0 for row in per_class.values()) / len(COMPONENTS),
         "per_class": per_class,
         "confusion_matrix": matrix,
         "abstention_rate": rate(abstentions, len(labeled)),
         "coverage": rate(coverage, len(labeled)),
-        "confidence_brier": sum(brier) / len(brier) if brier else None,
+        "confidence_brier": math.fsum(brier) / len(brier) if brier else None,
         "confidence_count": len(brier),
         "control_false_positive_rate": rate(sum(control_causes[c] for c in COMPONENTS), len(controls)),
         "control_causes": {cause: control_causes[cause] for cause in OUTPUTS},
-        "cost_usd": sum(costs) if len(costs) == len(replies) else None,
+        "cost_usd": math.fsum(costs) if len(costs) == len(replies) else None,
         "recorded_cost_count": len(costs),
+        "reported_usage_totals": dict(usage_totals),
+        "recorded_usage_count": recorded_usage,
     }
 
 
@@ -101,6 +113,9 @@ def score(index: list[dict[str, Any]], rows: list[dict[str, Any]]) -> dict[str, 
         replies[mode][episode_id] = row
     if any(set(replies[mode]) != ids for mode in MODES):
         raise ValueError("both modes must cover the exact same episode IDs")
+    models = {row.get("model") for row in rows}
+    if len(models) != 1:
+        raise ValueError("both modes must use the same diagnosis model")
     scenario_groups: dict[str, list[int]] = defaultdict(list)
     fault_instances: dict[str, list[int]] = defaultdict(list)
     differences = []

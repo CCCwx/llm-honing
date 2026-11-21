@@ -34,16 +34,16 @@
 
 - [x] 已生成 40 条共用的中性轨迹输入，本地检查通过。仅保留明确允许的运行证据，试跑可读到正常的选中/执行动作差异。正式 API 调用仍需核对工具权限与最终请求。[输入投影](diagnosis_inputs.py)
 - [x] 两个已验证 checkpoint 各完成 40 局的原请求和重渲染采集。按 #170 的 `0.01` 容差检查 160 个相同请求/权重的决策，最大概率偏差为 0。40 条额外探测输入与 `read` 的中性 ID 完全一致，答案字段、内部状态和 checkpoint hash 均不在诊断输入中。[探测实现](probes.py) · [#170](https://github.com/HectorHHZ/llm-honing/issues/170)
-- [ ] 登录 Codex CLI 后，固定同一个可用模型 ID 和 CLI 版本。计分 ID、提示词、schema 和探测输入已经生成。在开发样本上试跑一次独立会话，核对模式输入、工具隔离、真实用量、输出格式与错误记录。[Codex 诊断入口](diagnose_codex.py)
+- [x] 已确认宿主终端已有 ChatGPT 登录态，并固定 `gpt-6.2-sol`、CLI 版本、计分 ID、提示词和 schema。开发样本的独立会话返回合法结构化诊断及真实用量记录。本地模拟检查验证了模式输入隔离、拒绝工具事件与续跑。[Codex 诊断入口](diagnose_codex.py)
 
 ## 5. 运行真实诊断并复算指标
 
-- [ ] 用固定的 Codex 模型对同一批 40 局各跑一次 `read` 和 `probe`，最低 80 条逐局诊断记录。逐局启动独立会话，保存原始输出、错误、重试、用量和耗时。当前会话已验证一条开发样本的诊断格式；本机 `codex login status` 显示未登录。
-- [ ] 用正式回复运行无 API key 的离线评分。评分器已通过合成输入检查，正式报告包括组件准确率、macro-F1、逐类结果、混淆矩阵、弃权/覆盖、校准、对照误报、基线、分组配对差异、成本及限制。[评分器](score.py) · [#200 评测要求](https://github.com/HectorHHZ/llm-honing/issues/200)
+- [x] 用 `gpt-6.2-sol` 对同一批 40 局各跑一次 `read` 和 `probe`。80 条独立会话诊断全部首次成功，并保存了真实回答、尝试记录、token 用量和耗时。每次美元费用记为未知。[结果](RESULTS.md)
+- [x] 用保存的真实回复离线评分，并在 Python 3.11 和 3.13 完成一致性复算。验证组 `read` 答对 20/30，`probe` 答对 30/30；无注入对照误报从 0/10 变为 10/10。包含完整指标的包在本地 `runs/griddly/issue200-v0/evaluated-bundle/`。[结果](RESULTS.md) · [评分器](score.py)
 
 ## 6. 发布并提交验收回执
 
-- [ ] 提交可复用的实验代码、固定协议/环境和命令，记录对应 GitHub SHA。打包 episode 索引（优先 Parquet）、原始轨迹/请求/动作/探测/回复、schema、数据卡、标签指南及来源、split、尝试与排除记录、文件 hash、冻结配置和机器可读的分数及费用。大 checkpoint 用独立制品引用和 checksum。
-- [ ] 用具备写入权限的账号发布到 `honinglab/exp0-data` 的 `griddly-spiders/v0/`。记录 HF commit revision 和 GitHub SHA。Runbook 给出固定版本下载、校验、无 key 离线评分和独立 Codex 会话的实跑命令。发布前检查敏感信息和评估访问边界。未来盲测 gold 标签和可泄漏的清单放入受控评估存储，并在适用时注明访问流程。[HF 数据集](https://huggingface.co/datasets/honinglab/exp0-data) · [#200 发布要求](https://github.com/HectorHHZ/llm-honing/issues/200)
+- [ ] 将本地实验代码发布到 GitHub 并记录可公开引用的 SHA。本地评测包已生成，含 episode 索引、原始轨迹和回复、探测输入和输出、数据卡、尝试、冻结设置、hash 和评分。补齐备选 checkpoint 的独立制品位置及 checksum。
+- [ ] 用具备写入权限的账号发布到 `honinglab/exp0-data` 的 `griddly-spiders/v0/`，记录 HF commit revision 和 GitHub SHA。当前运行环境未发现 Hugging Face 登录凭据。发布前检查敏感信息和评估访问边界。未来盲测 gold 标签和可泄漏的清单放入受控评估存储。[HF 数据集](https://huggingface.co/datasets/honinglab/exp0-data) · [#200 发布要求](https://github.com/HectorHHZ/llm-honing/issues/200)
 - [ ] 在干净环境下载固定 HF revision，校验 schema、次数、分组、证据与 hash，用已保存回复离线复算发布分数。发布复现日志及 Codex 运行记录。
 - [ ] 逐项核对 #200 的八条验收要求。在父 issue #174 提交 Griddly v0 回执，包含代码和数据版本、40 局构成、复现记录、两种模式的结果与成本、局限，以及 v0 结论。[#200 验收清单](https://github.com/HectorHHZ/llm-honing/issues/200) · [父 issue #174](https://github.com/HectorHHZ/llm-honing/issues/174)
